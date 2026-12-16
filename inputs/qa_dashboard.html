@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QA Dashboard Fixture — Visual Bug Detective</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; background: #0B1120; color: #F8FAFC; margin: 36px; }
+  .panel { background: #162238; border: 1px solid #2A3C5A; border-radius: 14px; padding: 24px; max-width: 860px; }
+  h1 { color: #38BDF8; margin-bottom: 6px; }
+  .sub { color: #94A3B8; margin-bottom: 22px; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .kpi { background: #1E2F4D; border-radius: 10px; padding: 18px; border: 1px solid rgba(255,255,255,0.08); }
+  .kpi-label { font-size: 13px; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.05em; }
+  .kpi-val { font-size: 28px; font-weight: 700; margin-top: 6px; }
+  .bad { color: #FB7185; }
+  .warn { color: #FFD400; }
+  .note { margin-top: 20px; font-size: 14px; color: #CBD5E1; }
+</style>
+</head>
+<body>
+  <div class="panel">
+    <h1>Q4 Storefront KPI Summary</h1>
+    <p class="sub">Synthetic QA fixture with planted arithmetic and visual defects.</p>
+    <div class="grid">
+      <div class="kpi">
+        <div class="kpi-label">Total Revenue</div>
+        <div class="kpi-val">$84,000</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Completed Orders</div>
+        <div class="kpi-val">420</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Conversion Rate</div>
+        <div class="kpi-val bad">0.2%</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Average Order Value</div>
+        <div class="kpi-val warn">$900</div>
+      </div>
+    </div>
+    <p class="note">QA Prompt Target: Verify Revenue / Orders math, inspect Conversion alert color, and report any missing chart labels.</p>
+  </div>
+</body>
+</html>
+

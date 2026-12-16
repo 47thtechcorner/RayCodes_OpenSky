@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Live Incident Monitor — Fluctuating Telemetry Dashboard</title>
+<style>
+  :root {
+    --bg: #060A14;
+    --panel: #0F182B;
+    --card: #15223B;
+    --border: rgba(56, 189, 248, 0.25);
+    --text: #F8FAFC;
+    --muted: #94A3B8;
+    --sky: #38BDF8;
+    --mint: #34D399;
+    --gold: #FFD400;
+    --coral: #FB7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Inter, sans-serif;
+    background: radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.12), transparent 40%), var(--bg);
+    color: var(--text);
+    padding: 28px;
+  }
+  .dashboard {
+    max-width: 1020px;
+    margin: 0 auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .title-wrap h1 { font-size: 24px; color: #FFFFFF; }
+  .title-wrap p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .controls { display: flex; gap: 10px; align-items: center; }
+  button {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .btn-incident { background: var(--coral); color: #060A14; }
+  .btn-reset { background: #1E293B; color: var(--text); border: 1px solid rgba(255,255,255,0.12); }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .kpi-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .kpi-val { font-size: 26px; font-weight: 800; margin-top: 6px; font-family: Consolas, monospace; }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .healthy { color: var(--mint); }
+  .warning { color: var(--coral); }
+  .gold { color: var(--gold); }
+  .sky { color: var(--sky); }
+
+  .chart-row {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 16px;
+  }
+  .box {
+    background: var(--card);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .box h3 { font-size: 14px; color: var(--sky); margin-bottom: 10px; }
+  .log-list {
+    font-family: Consolas, monospace;
+    font-size: 12.5px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 155px;
+    overflow: hidden;
+  }
+  .log-item {
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: rgba(6, 10, 20, 0.65);
+    border-left: 3px solid var(--sky);
+  }
+  .log-warn { border-left-color: var(--coral); color: #FECDD3; }
+  @media (max-width: 820px) {
+    .kpi-grid, .chart-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="dashboard">
+    <div class="topbar">
+      <div class="title-wrap">
+        <h1>Node-04 Live Telemetry Monitor</h1>
+        <p>Auto-fluctuating 1s stream · Last tick: <span id="tickTime">--:--:--</span></p>
+      </div>
+      <div class="controls">
+        <button class="btn-incident" onclick="triggerIncident()">Simulate incident</button>
+        <button class="btn-reset" onclick="resetHealthy()">Reset healthy</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Node Status</div>
+        <div id="status" class="kpi-val healthy">SYSTEM HEALTHY</div>
+        <div id="statusSub" class="kpi-sub">All subsystems nominal</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Core Temperature</div>
+        <div id="temperature" class="kpi-val gold">42.3 °C</div>
+        <div class="kpi-sub">Threshold: 80.0 °C</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">GPU / CPU Load</div>
+        <div id="load" class="kpi-val sky">24 %</div>
+        <div class="kpi-sub">Live 1s utilization</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Memory Used</div>
+        <div id="vram" class="kpi-val sky">2.14 GB</div>
+        <div class="kpi-sub">4.00 GB ceiling</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">API Latency</div>
+        <div id="latency" class="kpi-val healthy">18 ms</div>
+        <div class="kpi-sub">Local loopback p95</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Error Rate</div>
+        <div id="errRate" class="kpi-val healthy">0.02 %</div>
+        <div class="kpi-sub">Rolling 60s window</div>
+      </div>
+    </div>
+
+    <div class="chart-row">
+      <div class="box">
+        <h3>Live Temperature &amp; Load Trend (1s Interval)</h3>
+        <svg id="sparkSvg" viewBox="0 0 560 150" style="width:100%; height:auto; display:block;">
+          <line x1="0" y1="35" x2="560" y2="35" stroke="rgba(251,113,133,0.35)" stroke-dasharray="5 5" />
+          <polyline id="tempLine" fill="none" stroke="#FFD400" stroke-width="3" points="" />
+          <polyline id="loadLine" fill="none" stroke="#38BDF8" stroke-width="2.5" points="" />
+        </svg>
+      </div>
+      <div class="box">
+        <h3>Live Event Stream</h3>
+        <div id="logList" class="log-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let incident = false;
+    const tempHistory = Array(28).fill(42);
+    const loadHistory = Array(28).fill(24);
+    const logs = [];
+
+    function pushLog(msg, isWarn = false) {
+      const now = new Date().toLocaleTimeString();
+      logs.unshift(`<div class="log-item ${isWarn ? 'log-warn' : ''}">[${now}] ${msg}</div>`);
+      if (logs.length > 5) logs.pop();
+      document.getElementById("logList").innerHTML = logs.join("");
+    }
+
+    function renderChart() {
+      const w = 560, h = 140, pad = 10;
+      const toPts = (arr, maxVal) => arr.map((v, i) => {
+        const x = (i / (arr.length - 1)) * w;
+        const y = h - pad - ((Math.min(v, maxVal) / maxVal) * (h - 2 * pad));
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+      document.getElementById("tempLine").setAttribute("points", toPts(tempHistory, 110));
+      document.getElementById("loadLine").setAttribute("points", toPts(loadHistory, 100));
+    }
+
+    function tick() {
+      document.getElementById("tickTime").textContent = new Date().toLocaleTimeString();
+      const t = incident ? (93 + Math.random() * 6) : (40 + Math.random() * 5);
+      const l = incident ? (88 + Math.random() * 10) : (18 + Math.random() * 14);
+      const v = incident ? (3.72 + Math.random() * 0.22) : (2.05 + Math.random() * 0.18);
+      const lat = incident ? Math.round(420 + Math.random() * 190) : Math.round(14 + Math.random() * 10);
+      const err = incident ? (4.8 + Math.random() * 2.1) : (0.01 + Math.random() * 0.04);
+
+      document.getElementById("temperature").textContent = `${t.toFixed(1)} °C`;
+      document.getElementById("load").textContent = `${Math.round(l)} %`;
+      document.getElementById("vram").textContent = `${v.toFixed(2)} GB`;
+      document.getElementById("latency").textContent = `${lat} ms`;
+      document.getElementById("errRate").textContent = `${err.toFixed(2)} %`;
+
+      tempHistory.push(t); tempHistory.shift();
+      loadHistory.push(l); loadHistory.shift();
+      renderChart();
+    }
+
+    function triggerIncident() {
+      incident = true;
+      const s = document.getElementById("status");
+      s.textContent = "WARNING";
+      s.className = "kpi-val warning";
+      document.getElementById("statusSub").textContent = "Thermal & latency spike detected";
+      document.getElementById("temperature").className = "kpi-val warning";
+      document.getElementById("latency").className = "kpi-val warning";
+      document.getElementById("errRate").className = "kpi-val warning";
+      pushLog("ALERT: Status flipped to WARNING (95+ °C)", true);
+      tick();
+    }
+
+    function resetHealthy() {
+      incident = false;
+      const s = document.getElementById("status");
+      s.textContent = "SYSTEM HEALTHY";
+      s.className = "kpi-val healthy";
+      document.getElementById("statusSub").textContent = "All subsystems nominal";
+      document.getElementById("temperature").className = "kpi-val gold";
+      document.getElementById("latency").className = "kpi-val healthy";
+      document.getElementById("errRate").className = "kpi-val healthy";
+      pushLog("Recovered: Node-04 returned to SYSTEM HEALTHY");
+      tick();
+    }
+
+    pushLog("Stream started: Node-04 nominal");
+    tick();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>

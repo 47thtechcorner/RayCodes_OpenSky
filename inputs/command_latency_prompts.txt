@@ -1,0 +1,15 @@
+# OpenSky 10-Action Command vs. Vision Latency Test List
+# Group A: Deterministic Local Command Bypass (No VLM Screenshot Needed)
+1. Scroll down
+2. Scroll up
+3. Open calculator
+4. Switch to browser window
+5. Pause listening
+
+# Group B: Spatial Vision Required (Screenshot + Ollama / Cloud VLM)
+6. Point to the Save button in Settings
+7. Point to the Average Order Value card on the QA dashboard
+8. Read the current system temperature value on screen
+9. Locate the Simulate incident button without clicking it
+10. Identify the red warning metric on the dashboard
+
